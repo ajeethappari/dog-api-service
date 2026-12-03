@@ -12,7 +12,7 @@ func Recovery() gin.HandlerFunc {
 		defer func() {
 			if v := recover(); v != nil {
 				ctx := ginCtx.Request.Context()
-				logger.GetLogger(ctx, "middleware", "Recovery").ErrorContext(ctx, "panic recovered", "request_id", GetRequestID(ctx), "panic", v, "stack", string(debug.Stack()))
+				logger.GetLogger(ctx, logger.LayerMiddleware, "Recovery").ErrorContext(ctx, "panic recovered", "request_id", GetRequestID(ctx), "panic", v, "stack", string(debug.Stack()))
 				if ginCtx.Writer.Written() {
 					ginCtx.Abort()
 					return
