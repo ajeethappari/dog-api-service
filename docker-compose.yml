@@ -23,6 +23,8 @@ services:
     depends_on:
       mongodb:
         condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
 
     restart: unless-stopped
 
@@ -36,8 +38,26 @@ services:
 
     stop_grace_period: 15s
 
+  migrations:
+    image: mongo:8.0
+    entrypoint: ["mongosh"]
+    command:
+      - "${MONGODB_URI:-mongodb://mongodb:27017}/${MONGODB_DATABASE:-dog_api}"
+      - "--file"
+      - "/migrations/1-create-name-index.js"
+      - "--file"
+      - "/migrations/2-import-dogs.js"
+    volumes:
+      - ./migrations:/migrations:ro
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: "no"
+
   mongodb:
     image: mongo:8.0
+    ports:
+      - "127.0.0.1:27017:27017"
     volumes:
       - mongodb_data:/data/db
     healthcheck:
