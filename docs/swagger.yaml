@@ -1,0 +1,284 @@
+openapi: 3.0.3
+info:
+  title: Dog API Service
+  description: API for listing and managing dog breeds and their sub-breeds.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Dogs
+  - name: Health
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Check service health
+      operationId: getHealth
+      responses:
+        "200":
+          description: The service is healthy.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /api/v1/dogs:
+    get:
+      tags:
+        - Dogs
+      summary: List or search dogs
+      description: >-
+        Without page, limit, or q, returns an array. Supplying any of those
+        parameters returns a paginated object with items and total. Page defaults
+        to 1 and limit defaults to 10 for paginated requests.
+      operationId: getDogs
+      parameters:
+        - name: name
+          in: query
+          required: false
+          description: Filter by exact dog name (case-insensitive).
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          description: 1-based page number. Supplying this parameter enables pagination.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          description: Number of dogs per page. Supplying this parameter enables pagination.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive search across dog names and sub-breeds; enables pagination.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dogs matching the query.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items:
+                      $ref: "#/components/schemas/Dog"
+                  - $ref: "#/components/schemas/PaginatedDogs"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags:
+        - Dogs
+      summary: Create a dog
+      operationId: createDog
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DogInput"
+            example:
+              name: example
+              subBreeds:
+                - one
+                - two
+      responses:
+        "201":
+          description: Dog created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dog"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/NameConflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    put:
+      tags:
+        - Dogs
+      summary: Update a dog by name
+      operationId: updateDogByName
+      parameters:
+        - name: name
+          in: query
+          required: true
+          description: Existing dog name to update (case-insensitive).
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DogInput"
+            example:
+              name: example
+              subBreeds:
+                - one
+      responses:
+        "200":
+          description: Dog updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dog"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/NameConflict"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      tags:
+        - Dogs
+      summary: Delete a dog by name
+      operationId: deleteDogByName
+      parameters:
+        - name: name
+          in: query
+          required: true
+          description: Dog name to delete (case-insensitive).
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Dog deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+components:
+  schemas:
+    DogInput:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          example: example
+        subBreeds:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          example:
+            - one
+            - two
+    Dog:
+      type: object
+      required:
+        - id
+        - name
+        - subBreeds
+      properties:
+        id:
+          type: string
+          example: 6650c0a984c041f623b2756a
+        name:
+          type: string
+          example: example
+        subBreeds:
+          type: array
+          nullable: true
+          items:
+            type: string
+          example:
+            - one
+            - two
+    PaginatedDogs:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Dog"
+        total:
+          type: integer
+          format: int64
+          description: Total matching dogs before pagination.
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              example: BAD_REQUEST
+            message:
+              type: string
+              example: Invalid request
+  responses:
+    BadRequest:
+      description: The request parameters or body are invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: BAD_REQUEST
+              message: Invalid request
+    NameConflict:
+      description: A dog with that name already exists.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: NAME_CONFLICT
+              message: A dog with that name already exists
+    NotFound:
+      description: The requested dog was not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: NOT_FOUND
+              message: Dog not found
+    InternalError:
+      description: An internal service error occurred.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error:
+              code: INTERNAL_ERROR
+              message: An internal service error occurred
