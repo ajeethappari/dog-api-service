@@ -37,17 +37,6 @@ func (c *Controller) GetDogs(ginCtx *gin.Context) {
 	ginCtx.Request = ginCtx.Request.WithContext(ctx)
 	log = logger.GetLogger(ctx, logger.LayerController, "GetDogs")
 
-	if !query.Has("page") && !query.Has("limit") && !query.Has("q") {
-		dogs, err := c.service.List(ctx, name)
-		if err != nil {
-			c.dogError(ginCtx, err)
-			return
-		}
-		log.Info("dog list retrieved", "count", len(dogs))
-		ginCtx.JSON(http.StatusOK, dogs)
-		return
-	}
-
 	var pagination model.DogPagination
 	if query.Has("page") {
 		page := query.Get("page")
@@ -57,7 +46,7 @@ func (c *Controller) GetDogs(ginCtx *gin.Context) {
 		limit := query.Get("limit")
 		pagination.Limit = &limit
 	}
-	search := strings.TrimSpace(query.Get("q"))
+	search := strings.TrimSpace(query.Get("search"))
 
 	dogs, total, err := c.service.ListPage(ctx, name, search, pagination)
 	if err != nil {
