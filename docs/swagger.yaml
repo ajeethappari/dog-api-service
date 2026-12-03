@@ -34,9 +34,9 @@ paths:
         - Dogs
       summary: List or search dogs
       description: >-
-        Without page, limit, or q, returns an array. Supplying any of those
-        parameters returns a paginated object with items and total. Page defaults
-        to 1 and limit defaults to 10 for paginated requests.
+        Always returns a paginated object with items and total. Page defaults
+        to 1 and limit defaults to 10. The optional name parameter filters by
+        exact dog name; search searches dog names and sub-breeds.
       operationId: getDogs
       parameters:
         - name: name
@@ -48,7 +48,7 @@ paths:
         - name: page
           in: query
           required: false
-          description: 1-based page number. Supplying this parameter enables pagination.
+          description: 1-based page number.
           schema:
             type: integer
             minimum: 1
@@ -56,16 +56,16 @@ paths:
         - name: limit
           in: query
           required: false
-          description: Number of dogs per page. Supplying this parameter enables pagination.
+          description: Number of dogs per page.
           schema:
             type: integer
             minimum: 1
             maximum: 100
             default: 10
-        - name: q
+        - name: search
           in: query
           required: false
-          description: Case-insensitive search across dog names and sub-breeds; enables pagination.
+          description: Case-insensitive search across dog names and sub-breeds.
           schema:
             type: string
       responses:
@@ -74,11 +74,7 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                  - type: array
-                    items:
-                      $ref: "#/components/schemas/Dog"
-                  - $ref: "#/components/schemas/PaginatedDogs"
+                $ref: "#/components/schemas/PaginatedDogs"
         "400":
           $ref: "#/components/responses/BadRequest"
         "500":
