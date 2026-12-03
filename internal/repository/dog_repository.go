@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"time"
 
 	"dog-api-service/internal/logger"
 	"dog-api-service/internal/model"
@@ -92,7 +93,14 @@ func (r *Repository) ListPage(ctx context.Context, name, search string, offset, 
 
 func (r *Repository) Create(ctx context.Context, dog model.DogRecord) (model.DogRecord, error) {
 	log := logger.GetLogger(ctx, logger.LayerRepository, "Create")
-	doc := model.DogDocument{ID: bson.NewObjectID(), Name: dog.Name, SubBreeds: dog.SubBreeds}
+	now := time.Now().UTC()
+	doc := model.DogDocument{
+		ID:        bson.NewObjectID(),
+		Name:      dog.Name,
+		SubBreeds: dog.SubBreeds,
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
 	_, err := r.repo.InsertOne(ctx, doc)
 	if mongo.IsDuplicateKeyError(err) {
 		log.Error("dog name already exists", "error", err)
@@ -111,7 +119,11 @@ func (r *Repository) UpdateByName(ctx context.Context, name string, dog model.Do
 	log := logger.GetLogger(ctx, logger.LayerRepository, "UpdateByName")
 	filter := bson.M{"name": name}
 	var doc model.DogDocument
-	fields := bson.M{"name": dog.Name, "subBreeds": dog.SubBreeds}
+	fields := bson.M{
+		"name":      dog.Name,
+		"subBreeds": dog.SubBreeds,
+		"updatedAt": time.Now().UTC(),
+	}
 	opts := options.FindOneAndUpdate().SetCollation(dogNameCollation).SetReturnDocument(options.After)
 	err := r.repo.FindOneAndUpdate(ctx, filter, bson.M{"$set": fields}, opts).Decode(&doc)
 	if errors.Is(err, mongo.ErrNoDocuments) {

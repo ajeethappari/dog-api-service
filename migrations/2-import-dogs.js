@@ -1,4 +1,14 @@
 const migrationName = "2-import-dogs.js";
+const timestamp = new Date();
+
+db.dogs.updateMany(
+  { createdAt: { $exists: false } },
+  { $set: { createdAt: timestamp } }
+);
+db.dogs.updateMany(
+  { updatedAt: { $exists: false } },
+  { $set: { updatedAt: timestamp } }
+);
 
 const catalog = {
   affenpinscher: [],
@@ -92,7 +102,10 @@ if (db.migrations.findOne({ _id: migrationName })) {
   const operations = Object.entries(catalog).map(([name, subBreeds]) => ({
     updateOne: {
       filter: { name },
-      update: { $set: { name, subBreeds } },
+      update: {
+        $set: { name, subBreeds },
+        $setOnInsert: { createdAt: timestamp, updatedAt: timestamp }
+      },
       upsert: true,
       collation: { locale: "en", strength: 2 }
     }
