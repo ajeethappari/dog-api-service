@@ -15,7 +15,7 @@ services:
       HTTP_READ_TIMEOUT: 10s
       HTTP_WRITE_TIMEOUT: 15s
       HTTP_SHUTDOWN_TIMEOUT: 10s
-      LOG_LEVEL: info
+      LOG_LEVEL: debug
       CORS_ORIGINS: http://localhost:4200
       MONGODB_URI: ${MONGODB_URI:-mongodb://mongodb:27017}
       MONGODB_DATABASE: ${MONGODB_DATABASE:-dog_api}
